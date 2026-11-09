@@ -39,14 +39,14 @@ export async function normalizeYouTube(
   const entries = await fetchTranscript(parsed.source.ref);
 
   const usable = entries
-    .map((entry) => ({ ...entry, text: entry.text.trim() }))
+    .map((entry) => ({ ...entry, text: entry.text.replace(/\s+/g, " ").trim() }))
     .filter((entry) => entry.text.length > 0);
 
   if (usable.length === 0) {
     throw new NormalizeError("no_transcript", "This video has no available captions");
   }
 
-  const text = usable.map((entry) => entry.text).join(" ");
+  const text = usable.map((entry) => entry.text).join("\n\n");
   const anchors = usable.map((entry) => ({
     t0: Math.round(entry.offset),
     t1: Math.round(entry.offset + entry.duration),

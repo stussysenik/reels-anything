@@ -33,4 +33,4 @@ export const LECTURE_SEGMENTS: LectureSegment[] = Array.from({ length: 94 }, (_,
   t1: (index + 1) * LECTURE_SEGMENT_MS,
 }));
 
-export const LECTURE_TEXT = LECTURE_SEGMENTS.map((segment) => segment.text).join(" ");
+export const LECTURE_TEXT = LECTURE_SEGMENTS.map((segment) => segment.text).join("\n\n");

@@ -45,12 +45,16 @@ export function createOpenAITranscriber(config: OpenAITranscriberConfig): Transc
 
     const payload = (await response.json()) as VerboseJson;
     const segments = payload.segments ?? [];
-    if (!payload.text || segments.length === 0) {
+    const text = segments
+      .map((segment) => segment.text.replace(/\s+/g, " ").trim())
+      .filter((segment) => segment.length > 0)
+      .join("\n\n");
+    if (text.length === 0 || segments.length === 0) {
       throw new NormalizeError("transcribe_failed", "Transcription returned no segments");
     }
 
     return {
-      text: payload.text,
+      text,
       anchors: segments.map((segment) => ({
         t0: Math.round(segment.start * 1000),
         t1: Math.round(segment.end * 1000),

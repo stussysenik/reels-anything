@@ -4,7 +4,7 @@ import { contentKey } from "@reels/core";
 import type { AssetRow, NormalizedAsset } from "../adapters";
 import { NormalizeError } from "../errors";
 import { guardedFetch, readCapped } from "../ssrf";
-import { paragraphAnchors } from "./note";
+import { timedAnchors } from "./text-time";
 
 export const WEB_EXTRACTOR = "readability";
 export const WEB_EXTRACTOR_VERSION = "1";
@@ -56,10 +56,11 @@ export async function normalizeWeb(
   if (paragraphs.length === 0) throw new NormalizeError("no_text", "Article extraction found no text");
 
   const text = paragraphs.join("\n\n");
+  const { anchors, durationMs } = timedAnchors(paragraphs);
   return {
     text,
-    anchors: paragraphAnchors(paragraphs),
-    durationMs: null,
+    anchors,
+    durationMs,
     pageCount: null,
     contentKey: contentKey(text),
     extractor: WEB_EXTRACTOR,

@@ -2,7 +2,12 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { env } from "./env";
 import { ApiError, errorBody } from "./errors";
+import { setBuildRunner } from "./jobs";
 import { assetRoutes, media } from "./routes/assets";
+import { buildRoutes, runBuild } from "./routes/builds";
+import { feedRoutes } from "./routes/feeds";
+
+setBuildRunner(runBuild);
 
 const app = new Hono();
 
@@ -20,6 +25,8 @@ app.notFound((c) => c.json(errorBody("not_found", "Unknown route"), 404));
 
 app.get("/health", (c) => c.json({ ok: true }));
 app.route("/assets", assetRoutes);
+app.route("/feeds", feedRoutes);
+app.route("/builds", buildRoutes);
 app.route("/media", media);
 
 export default {

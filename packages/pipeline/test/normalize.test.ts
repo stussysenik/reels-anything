@@ -34,9 +34,10 @@ describe("normalizeAsset", () => {
     );
 
     expect(result.text).toBe("First paragraph.\n\nSecond paragraph.\n\nThird paragraph.");
-    expect(result.anchors).toEqual([{ line: 0 }, { line: 1 }, { line: 2 }]);
+    expect(result.anchors.map((anchor) => anchor.line)).toEqual([0, 1, 2]);
+    expect(result.anchors[0]?.t0).toBe(0);
     expect(result.contentKey).toStartWith("sha256:");
-    expect(result.durationMs).toBeNull();
+    expect(result.durationMs).toBeGreaterThan(0);
   });
 
   test("article URL normalizes to paragraphs with line anchors", async () => {

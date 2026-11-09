@@ -17,7 +17,7 @@ export async function normalizePdf(asset: AssetRow, storage: Storage): Promise<N
   });
   const { totalPages, text } = await extractText(document, { mergePages: false });
 
-  const pages = text.map((page) => page.trim());
+  const pages = text.map((page) => page.trim().replace(/\n{2,}/g, "\n"));
   if (pages.every((page) => page.length === 0)) {
     throw new NormalizeError("no_text", "PDF has no extractable text");
   }

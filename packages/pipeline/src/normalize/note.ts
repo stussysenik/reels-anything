@@ -1,13 +1,10 @@
-import { contentKey, type ParseAnchor } from "@reels/core";
+import { contentKey } from "@reels/core";
 import type { AssetRow, NormalizedAsset } from "../adapters";
 import { NormalizeError } from "../errors";
+import { timedAnchors } from "./text-time";
 
 export const NOTE_EXTRACTOR = "note";
 export const NOTE_EXTRACTOR_VERSION = "1";
-
-export function paragraphAnchors(paragraphs: string[]): ParseAnchor[] {
-  return paragraphs.map((_, line) => ({ line }));
-}
 
 export function splitParagraphs(text: string): string[] {
   return text
@@ -22,10 +19,11 @@ export function normalizeNote(asset: AssetRow): NormalizedAsset {
     throw new NormalizeError("no_text", "Note has no text");
   }
   const text = paragraphs.join("\n\n");
+  const { anchors, durationMs } = timedAnchors(paragraphs);
   return {
     text,
-    anchors: paragraphAnchors(paragraphs),
-    durationMs: null,
+    anchors,
+    durationMs,
     pageCount: null,
     contentKey: contentKey(text),
     extractor: NOTE_EXTRACTOR,

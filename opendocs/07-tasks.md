@@ -67,7 +67,7 @@ Ordered. One task at a time. Check a box only when its **done-when** passes. The
 - Mock media upload normalizes with timestamps.
 - Failure codes map to 422s; no key path never throws.
 
-## T4 — Feeds, specs, builds `[ ]`
+## T4 — Feeds, specs, builds `[x]` (2026-11-09)
 
 **Files:** `apps/api/src/routes/feeds.ts`, `apps/api/src/routes/builds.ts`, `packages/pipeline/src/spec.ts`
 
@@ -85,7 +85,7 @@ Ordered. One task at a time. Check a box only when its **done-when** passes. The
 - Two identical build POSTs → one row, second returns `200`.
 - Duplicate feed copies ranges and does not touch the original.
 
-## T5 — Generation and validation `[ ]`
+## T5 — Generation and validation `[x]` (2026-11-09)
 
 **Files:** `packages/pipeline/src/segment.ts`, `packages/pipeline/src/author.ts`, `packages/pipeline/src/validate.ts`, `apps/api/src/routes/builds.ts` (job)
 
