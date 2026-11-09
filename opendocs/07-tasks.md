@@ -9,7 +9,7 @@ Ordered. One task at a time. Check a box only when its **done-when** passes. The
 - Evidence: `bun run check` → typecheck clean, 51 tests pass.
 - Executable docs written in `opendocs/`.
 
-## T1 — Database and API skeleton `[ ]`
+## T1 — Database and API skeleton `[x]` (2026-11-09)
 
 **Files:** `packages/db/{package.json,tsconfig.json,drizzle.config.ts,src/schema.ts,src/client.ts,src/migrate.ts}`, `apps/api/{package.json,tsconfig.json,src/index.ts,src/env.ts}`
 
