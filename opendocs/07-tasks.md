@@ -47,7 +47,7 @@ Ordered. One task at a time. Check a box only when its **done-when** passes. The
 - Uploaded audio streams and seeks with a `Range` request.
 - Unknown ids return `not_found`.
 
-## T3 — Normalizers v0 `[ ]`
+## T3 — Normalizers v0 `[x]` (2026-11-09)
 
 **Files:** `packages/pipeline/src/normalize/{web,note,pdf,youtube,media}.ts`, `packages/pipeline/src/adapters.ts`, `packages/pipeline/fixtures/*`
 
