@@ -1,6 +1,10 @@
 import type { Range } from "@reels/core";
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3001";
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3001";
+
+export function mediaUrl(assetId: string, uri: string): string {
+  return uri.startsWith("local:") ? `${API_BASE_URL}/media/${assetId}` : uri;
+}
 
 export class ApiError extends Error {
   readonly code: string;
@@ -19,7 +23,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (init?.body !== undefined && !(init.body instanceof FormData)) {
     headers.set("content-type", "application/json");
   }
-  const response = await fetch(`${BASE_URL}${path}`, { ...init, headers });
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   if (response.status === 204) return undefined as T;
   const payload = (await response.json().catch(() => null)) as
     | { error?: { code?: string; message?: string } }
@@ -53,9 +57,18 @@ export type AssetJson = {
   readyAt: number | null;
 };
 
+export type ParseAnchor = {
+  line?: number;
+  t0?: number;
+  t1?: number;
+  page?: number;
+  bbox?: readonly [number, number, number, number];
+  dom?: string;
+};
+
 export type AssetDetail = AssetJson & {
   text: string | null;
-  anchors: Array<{ at: number; text: string }> | null;
+  anchors: ParseAnchor[] | null;
   extractor: string | null;
   extractorVersion: string | null;
 };
@@ -109,7 +122,7 @@ export type Slide = {
   headline: string | null;
   body: string | null;
   quote: string | null;
-  anchors: Array<{ at: number; text: string }>;
+  anchors: ParseAnchor[];
   state: SlideState;
   source: { kind: AssetKind; uri: string };
 };

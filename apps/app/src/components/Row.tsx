@@ -7,15 +7,21 @@ type RowProps = {
   onPress?: () => void;
   onLongPress?: () => void;
   last?: boolean;
+  disabled?: boolean;
 };
 
-export function Row({ label, value, onPress, onLongPress, last = false }: RowProps) {
+export function Row({ label, value, onPress, onLongPress, last = false, disabled = false }: RowProps) {
   return (
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.row,
+        pressed ? styles.pressed : null,
+        disabled ? styles.disabled : null,
+      ]}
     >
       <Text style={styles.label} numberOfLines={1}>
         {label}
@@ -40,6 +46,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.55,
+  },
+  disabled: {
+    opacity: 0.35,
   },
   label: {
     flexShrink: 1,

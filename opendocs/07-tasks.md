@@ -140,7 +140,7 @@ Ordered. One task at a time. Check a box only when its **done-when** passes. The
 - Duplicate shorter creates a second row after the first is ready.
 - No screen contains explanatory sentences or future-state copy.
 
-## T8 — Player, session, source `[ ]`
+## T8 — Player, session, source `[x]` (2026-11-09)
 
 **Files:** `apps/app/app/feed/[id].tsx`, `apps/app/app/session/[id].tsx`, `apps/app/app/source/[assetId].tsx`, `components/{FeedPlayer,SlideView,ModeSelector,SourceAction,SkipAction}.tsx`
 
