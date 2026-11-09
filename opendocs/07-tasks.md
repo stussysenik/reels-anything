@@ -104,7 +104,7 @@ Ordered. One task at a time. Check a box only when its **done-when** passes. The
 - Same spec returns the same build; retries do not create a second ready build.
 - A 47-minute fixture with mock adapters completes in < 2 s.
 
-## T6 — Expo shell `[ ]`
+## T6 — Expo shell `[x]` (2026-11-09)
 
 **Files:** `apps/app/*`, `packages/ui/src/tokens.ts`
 
