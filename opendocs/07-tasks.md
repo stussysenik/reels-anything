@@ -123,7 +123,7 @@ Ordered. One task at a time. Check a box only when its **done-when** passes. The
 - App boots on the iOS simulator and web.
 - Feeds tab shows the title and a single `Add feed` row; Media shows an empty structure with no explanatory prose.
 
-## T7 — Feeds, Add, Media screens `[ ]`
+## T7 — Feeds, Add, Media screens `[x]` (2026-11-09)
 
 **Files:** `apps/app/app/(tabs)/index.tsx`, `apps/app/app/(tabs)/media.tsx`, `apps/app/app/add.tsx`, `apps/app/src/components/*`
 

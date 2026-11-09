@@ -1,15 +1,39 @@
-import { StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { FlatList, StyleSheet, Text, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 import { color, space, type } from "@reels/ui";
+import { api } from "@/api";
+import { Row } from "@/components/Row";
+import { assetName, extentValue, KIND_LABEL } from "@/format";
 
 export default function MediaScreen() {
+  const assets = useQuery({
+    queryKey: ["assets"],
+    queryFn: api.listAssets,
+    refetchInterval: (query) =>
+      query.state.data?.assets.some(
+        (asset) => asset.status !== "ready" && asset.status !== "failed",
+      )
+        ? 1000
+        : false,
+  });
+  const rows = assets.data?.assets ?? [];
+
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
+    <View style={styles.screen}>
       <View style={styles.header}>
         <Text style={styles.title}>Media</Text>
       </View>
-      <View />
-    </SafeAreaView>
+      <FlatList
+        data={rows}
+        keyExtractor={(asset) => asset.id}
+        renderItem={({ item }) => (
+          <Row
+            label={assetName(item)}
+            value={`${KIND_LABEL[item.kind]} · ${item.status} · ${extentValue(item)}`}
+          />
+        )}
+      />
+    </View>
   );
 }
 

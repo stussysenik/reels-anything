@@ -34,22 +34,23 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
-export type AssetKind = "note" | "web" | "pdf" | "youtube" | "audio" | "video";
+export type AssetKind = "video" | "audio" | "document" | "image" | "web" | "note";
 export type FeedMode = "cover" | "extract";
 export type SlideState = "unseen" | "covered" | "skipped";
+export type BuildStatus = "draft" | "queued" | "generating" | "ready" | "failed";
 
 export type AssetJson = {
   id: string;
   kind: AssetKind;
   uri: string;
   mime: string | null;
-  status: "processing" | "ready" | "failed";
+  status: "discovered" | "fetching" | "normalizing" | "ready" | "failed";
   durationMs: number | null;
   pageCount: number | null;
   contentKey: string | null;
   error: string | null;
-  createdAt: string;
-  readyAt: string | null;
+  createdAt: number;
+  readyAt: number | null;
 };
 
 export type AssetDetail = AssetJson & {
@@ -63,49 +64,54 @@ export type Feed = {
   id: string;
   name: string;
   defaultMode: FeedMode;
-  createdAt: string;
-  archivedAt: string | null;
+  createdAt: number;
+  archivedAt: number | null;
 };
 
 export type Build = {
   id: string;
   feedId: string;
-  specHash: string;
   mode: FeedMode;
-  status: "queued" | "running" | "ready" | "failed";
+  budgetMs: number | null;
+  specHash: string;
+  generator: string;
+  status: BuildStatus;
   slideCount: number;
-  selectedMs: number;
-  totalMs: number;
   error: string | null;
-  createdAt: string;
-  readyAt: string | null;
+  createdAt: number;
+  readyAt: number | null;
 };
 
 export type FeedSource = {
   assetId: string;
   ordinal: number;
   ranges: Range[];
-  asset: Pick<AssetJson, "id" | "kind" | "uri" | "status" | "durationMs" | "pageCount">;
+  asset: Pick<AssetJson, "kind" | "uri" | "status" | "durationMs" | "pageCount">;
 };
 
 export type FeedListItem = Feed & {
   slideCount: number;
   coveredCount: number;
   dueCount: number;
-  buildStatus: Build["status"] | null;
+  buildStatus: BuildStatus | null;
   latestBuildId: string | null;
 };
 
 export type FeedDetail = Feed & { sources: FeedSource[]; builds: Build[] };
 
 export type Slide = {
-  index: number;
-  title: string | null;
+  id: string;
+  ordinal: number;
+  assetId: string;
+  start: number;
+  end: number;
+  unit: "time" | "page";
+  headline: string | null;
   body: string | null;
   quote: string | null;
   anchors: Array<{ at: number; text: string }>;
-  state: SlideState | null;
-  source: { kind: AssetKind; uri: string } | null;
+  state: SlideState;
+  source: { kind: AssetKind; uri: string };
 };
 
 export type SlidesResponse = {
@@ -115,14 +121,12 @@ export type SlidesResponse = {
   totalMs: number;
 };
 
-export type SourceInput = { uri: string; kind?: AssetKind };
-export type RangeInput = { start: number; end: number; unit: "time" | "page"; assetId?: string };
+export type FeedSourceInput = { assetId: string; ranges: Range[] };
 
 export type CreateFeedInput = {
   name: string;
-  defaultMode?: FeedMode;
-  sources: SourceInput[];
-  ranges?: RangeInput[];
+  defaultMode: FeedMode;
+  sources: FeedSourceInput[];
 };
 
 export const api = {
@@ -142,12 +146,15 @@ export const api = {
   patchFeed: (id: string, input: { name?: string; defaultMode?: FeedMode }) =>
     request<Feed>(`/feeds/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
   deleteFeed: (id: string) => request<void>(`/feeds/${id}`, { method: "DELETE" }),
-  duplicateFeed: (id: string, input: { name?: string } = {}) =>
+  duplicateFeed: (
+    id: string,
+    input: { ranges?: Range[]; mode?: FeedMode; budgetMs?: number | null } = {},
+  ) =>
     request<FeedDetail>(`/feeds/${id}/duplicate`, {
       method: "POST",
       body: JSON.stringify(input),
     }),
-  createBuild: (feedId: string, input: { mode?: FeedMode; budgetMs?: number } = {}) =>
+  createBuild: (feedId: string, input: { mode?: FeedMode; budgetMs?: number | null } = {}) =>
     request<Build>(`/feeds/${feedId}/builds`, {
       method: "POST",
       body: JSON.stringify(input),
@@ -157,13 +164,10 @@ export const api = {
   getSlides: (id: string) => request<SlidesResponse>(`/builds/${id}/slides`),
   postProgress: (
     buildId: string,
-    input: {
-      slides: Array<{ index: number; state: Exclude<SlideState, "unseen"> }>;
-      position?: number;
-    },
+    input: { slideId: string; state: Exclude<SlideState, "unseen">; positionMs?: number },
   ) =>
-    request<{ updated: number }>(`/builds/${buildId}/progress`, {
-      method: "POST",
-      body: JSON.stringify(input),
-    }),
+    request<{ slideId: string; state: SlideState; positionMs: number | null }>(
+      `/builds/${buildId}/progress`,
+      { method: "POST", body: JSON.stringify(input) },
+    ),
 };
