@@ -28,7 +28,7 @@ Ordered. One task at a time. Check a box only when its **done-when** passes. The
 - `bun run dev:api` + `curl localhost:3001/health` → `{"ok":true}`.
 - `bun run check` still passes.
 
-## T2 — Assets, SSRF, storage `[ ]`
+## T2 — Assets, SSRF, storage `[x]` (2026-11-09)
 
 **Files:** `apps/api/src/routes/assets.ts`, `apps/api/src/ssrf.ts`, `apps/api/src/storage.ts`, `apps/api/src/jobs.ts`
 
