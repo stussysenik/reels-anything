@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color, space, type } from "@reels/ui";
 import { api, ApiError, type FeedMode } from "@/api";
 import { assetName, extentValue } from "@/format";
@@ -21,6 +22,7 @@ const MODES = [
 export default function AddFeedScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const assets = useQuery({ queryKey: ["assets"], queryFn: api.listAssets, refetchInterval: 1000 });
   const rows = useMemo(() => assets.data?.assets ?? [], [assets.data]);
 
@@ -121,7 +123,7 @@ export default function AddFeedScreen() {
   const canBuild = selected?.status === "ready" && rangeOk && !build.isPending;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top }]} keyboardShouldPersistTaps="handled">
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <Text style={styles.back}>Back</Text>

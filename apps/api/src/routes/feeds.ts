@@ -189,8 +189,17 @@ feedRoutes.get("/:id", async (c) => {
     .where(eq(builds.feedId, feed.id))
     .orderBy(desc(builds.createdAt));
 
+  const dueCount =
+    (
+      await db
+        .select({ value: count() })
+        .from(memory)
+        .where(and(eq(memory.feedId, feed.id), lte(memory.dueAt, Date.now())))
+    )[0]?.value ?? 0;
+
   return c.json({
     ...feedJson(feed),
+    dueCount,
     sources: sourceRows.map((row) => feedSourceJson(row.source, row.asset)),
     builds: buildRows.map(buildJson),
   });

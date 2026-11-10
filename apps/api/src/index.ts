@@ -6,6 +6,7 @@ import { setBuildRunner } from "./jobs";
 import { assetRoutes, media } from "./routes/assets";
 import { buildRoutes, runBuild } from "./routes/builds";
 import { feedRoutes } from "./routes/feeds";
+import { sessionRoutes } from "./routes/session";
 
 setBuildRunner(runBuild);
 
@@ -28,6 +29,7 @@ app.route("/assets", assetRoutes);
 app.route("/feeds", feedRoutes);
 app.route("/builds", buildRoutes);
 app.route("/media", media);
+app.route("/session", sessionRoutes);
 
 export default {
   port: env.API_PORT,

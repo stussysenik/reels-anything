@@ -158,7 +158,9 @@ Ordered. One task at a time. Check a box only when its **done-when** passes. The
 - Source opens the video at the exact `t0`; PDF shows the exact page.
 - Review is disabled at `Due 0` and shows only a value, no sentence.
 
-## T9 — Memory and Review `[ ]`
+## T9 — Memory and Review `[x]` (2026-11-09)
+
+- Evidence: `bun run check` → 64 tests pass; live review returns due first; builds unchanged.
 
 **Files:** `packages/core/src/memory.ts`, `apps/api/src/routes/session.ts`
 

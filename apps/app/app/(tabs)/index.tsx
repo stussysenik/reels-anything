@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { color, space, type } from "@reels/ui";
 import { api, ApiError, type FeedListItem } from "@/api";
 import { formatDate } from "@/format";
@@ -57,7 +58,7 @@ export default function FeedsScreen() {
 
   const rows = feeds.data?.feeds ?? [];
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <View style={styles.header}>
         <Text style={styles.title}>Feeds</Text>
       </View>
@@ -151,7 +152,7 @@ export default function FeedsScreen() {
           </View>
         )}
       </Sheet>
-    </View>
+    </SafeAreaView>
   );
 }
 

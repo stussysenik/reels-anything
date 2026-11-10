@@ -110,7 +110,11 @@ export type FeedListItem = Feed & {
   latestBuildId: string | null;
 };
 
-export type FeedDetail = Feed & { sources: FeedSource[]; builds: Build[] };
+export type FeedDetail = Feed & {
+  dueCount: number;
+  sources: FeedSource[];
+  builds: Build[];
+};
 
 export type Slide = {
   id: string;
@@ -132,6 +136,19 @@ export type SlidesResponse = {
   slides: Slide[];
   selectedMs: number;
   totalMs: number;
+};
+
+export type SessionMode = "finish" | "skim" | "review";
+
+export type SessionResponse = {
+  mode: SessionMode;
+  feedId: string;
+  buildId: string | null;
+  build?: Build;
+  covered: number;
+  total: number;
+  due: number;
+  slides: Slide[];
 };
 
 export type FeedSourceInput = { assetId: string; ranges: Range[] };
@@ -175,6 +192,8 @@ export const api = {
   retryBuild: (id: string) => request<Build>(`/builds/${id}/retry`, { method: "POST" }),
   getBuild: (id: string) => request<Build>(`/builds/${id}`),
   getSlides: (id: string) => request<SlidesResponse>(`/builds/${id}/slides`),
+  getSession: (mode: SessionMode, feedId: string) =>
+    request<SessionResponse>(`/session?mode=${mode}&feedId=${feedId}`),
   postProgress: (
     buildId: string,
     input: { slideId: string; state: Exclude<SlideState, "unseen">; positionMs?: number },

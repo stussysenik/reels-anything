@@ -1,4 +1,5 @@
 import { FlatList, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import { color, space, type } from "@reels/ui";
 import { api } from "@/api";
@@ -19,7 +20,7 @@ export default function MediaScreen() {
   const rows = assets.data?.assets ?? [];
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <View style={styles.header}>
         <Text style={styles.title}>Media</Text>
       </View>
@@ -33,7 +34,7 @@ export default function MediaScreen() {
           />
         )}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 

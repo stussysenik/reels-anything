@@ -67,6 +67,10 @@ export default function FeedScreen() {
     router.push({ pathname: "/session/[id]", params: { id: buildId, mode: route } });
   };
 
+  const openReview = (feedId: string) => {
+    router.push({ pathname: "/session/[id]", params: { id: feedId, mode: "review" } });
+  };
+
   useEffect(() => {
     const build = wait.data;
     if (build === undefined || pending === null) return;
@@ -107,12 +111,15 @@ export default function FeedScreen() {
       ? 0
       : slidesQ.data.slides.filter((slide) => slide.state === "covered").length;
   const total = readyBuild?.slideCount ?? 0;
-  const due = 0;
+  const due = feed?.dueCount ?? 0;
   const busy = pending !== null || start.isPending;
 
   const pick = (route: "finish" | "skim" | "review") => {
     setSheet(false);
-    if (route === "review") return;
+    if (route === "review") {
+      if (feed !== undefined && due > 0) openReview(feed.id);
+      return;
+    }
     start.mutate(route);
   };
 

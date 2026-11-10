@@ -23,6 +23,7 @@ import { readJson } from "../http";
 import { kickBuild } from "../jobs";
 import { specForFeed } from "../spec-build";
 import { buildJson, slideJson, type BuildRow } from "../serialize";
+import { recordMemory } from "./session";
 
 const progressSchema = z.object({
   slideId: z.string().min(1),
@@ -225,6 +226,10 @@ buildRoutes.post("/:id/progress", async (c) => {
       },
     })
     .returning();
+
+  if (input.state === "covered" || input.state === "skipped") {
+    await recordMemory(build.feedId, slide, input.state);
+  }
 
   return c.json({
     buildId: build.id,
