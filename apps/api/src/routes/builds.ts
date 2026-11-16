@@ -189,7 +189,11 @@ buildRoutes.get("/:id/slides", async (c) => {
   return c.json({
     build: buildJson(build),
     slides: rows.map((row) =>
-      slideJson(row.slide, { kind: row.asset.kind, uri: row.asset.uri }, row.state ?? undefined),
+      slideJson(
+        row.slide,
+        { kind: row.asset.kind, uri: row.asset.uri, label: row.asset.label },
+        row.state ?? undefined,
+      ),
     ),
     selectedMs: stats.selectedMs,
     totalMs: stats.totalMs,

@@ -19,7 +19,7 @@ export default function TabsLayout() {
         },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Feeds" }} />
+      <Tabs.Screen name="index" options={{ title: "Reels" }} />
       <Tabs.Screen name="media" options={{ title: "Media" }} />
     </Tabs>
   );

@@ -24,6 +24,10 @@ export function sniffMime(bytes: Uint8Array): string | null {
   if (ascii(bytes, 4, 8) === "ftyp") {
     const brand = ascii(bytes, 8, 12);
     if (brand.startsWith("M4A") || brand.startsWith("M4B")) return "audio/mp4";
+    if (brand === "heic" || brand === "heix" || brand === "mif1" || brand === "heif") {
+      return "image/heic";
+    }
+    if (brand === "avif" || brand === "avis") return "image/avif";
     if (brand === "qt  ") return "video/quicktime";
     return "video/mp4";
   }

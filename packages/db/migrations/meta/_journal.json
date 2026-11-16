@@ -8,6 +8,13 @@
       "when": 1794242907165,
       "tag": "0000_spooky_otto_octavius",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794270596209,
+      "tag": "0001_classy_butterfly",
+      "breakpoints": true
     }
   ]
 }

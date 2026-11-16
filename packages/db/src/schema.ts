@@ -6,6 +6,7 @@ const now = () => Date.now();
 export const assets = sqliteTable("assets", {
   id: text("id").primaryKey(),
   kind: text("kind", { enum: ["video", "audio", "document", "image", "web", "note"] }).notNull(),
+  label: text("label"),
   uri: text("uri").notNull(),
   mime: text("mime"),
   contentHash: text("content_hash"),

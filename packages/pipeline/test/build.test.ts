@@ -62,6 +62,74 @@ describe("segmentBuild", () => {
     expect(elapsed).toBeLessThan(2000);
   });
 
+  test("irregular transcript anchors are never cut by a slide boundary", async () => {
+    const anchors = Array.from({ length: 60 }, (_, index) => ({
+      t0: index * 8_130 + 7_940,
+      t1: (index + 1) * 8_130 + 7_940,
+    }));
+    const text = anchors.map((_, index) => `Utterance ${index + 1} of the captured lecture.`).join("\n\n");
+    const source: SegmentSource = {
+      assetId: "01TRANSCRIPTFIXTURE00000000",
+      ranges: [{ start: 0, end: anchors.at(-1)?.t1 ?? 0, unit: "time" }],
+      text,
+      anchors,
+    };
+    const spec: FeedSpec = {
+      version: 1,
+      mode: "cover",
+      generator: "v0",
+      budgetMs: null,
+      sources: [{ assetId: source.assetId, contentKey: contentKey(text), ranges: source.ranges }],
+    };
+
+    const segments = segmentBuild(spec, [source]);
+    const authored = await mockAuthor(segments, "cover");
+    const issues = validateBuild(
+      spec,
+      [{ assetId: source.assetId, ranges: source.ranges }],
+      segments,
+      authored,
+    );
+
+    expect(segments.length).toBeGreaterThan(10);
+    for (let index = 1; index < segments.length; index += 1) {
+      expect(segments[index]?.start).toBe(segments[index - 1]?.end);
+    }
+    expect(segments.at(-1)?.end).toBe(source.ranges[0]?.end);
+    expect(issues).toEqual([]);
+  });
+
+  test("a trimmed range inside one utterance still yields a slide", async () => {
+    const source: SegmentSource = {
+      assetId: "01TRIMFIXTURE0000000000000",
+      ranges: [{ start: 0, end: 5_000, unit: "time" }],
+      text: "A single long utterance that crosses the trim end.",
+      anchors: [{ t0: 0, t1: 30_000 }],
+    };
+    const spec: FeedSpec = {
+      version: 1,
+      mode: "cover",
+      generator: "v0",
+      budgetMs: null,
+      sources: [
+        { assetId: source.assetId, contentKey: contentKey(source.text), ranges: source.ranges },
+      ],
+    };
+
+    const segments = segmentBuild(spec, [source]);
+    const authored = await mockAuthor(segments, "cover");
+    const issues = validateBuild(
+      spec,
+      [{ assetId: source.assetId, ranges: source.ranges }],
+      segments,
+      authored,
+    );
+
+    expect(segments).toHaveLength(1);
+    expect(segments[0]?.anchors).toEqual([{ t0: 0, t1: 5_000 }]);
+    expect(issues).toEqual([]);
+  });
+
   test("article extract stays inside the budget and leaves omissions visible", async () => {
     const article = await normalizeAsset(
       { id: "01ARTICLEFIXTURE0000000000", kind: "web", uri: "https://fixture.example/clock", mime: null, durationMs: null },

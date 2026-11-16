@@ -20,6 +20,7 @@ const pipelineStorage: Storage = {
   stat: (uri) => storage.stat(uri),
 };
 
+// Undefined without a key: media still normalizes through the timeline fallback.
 const transcriber = createTranscriber({
   apiKey: env.OPENAI_API_KEY,
   baseUrl: env.OPENAI_BASE_URL,

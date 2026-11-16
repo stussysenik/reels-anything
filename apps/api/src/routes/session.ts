@@ -202,7 +202,11 @@ sessionRoutes.get("/", async (c) => {
     total: rows.length,
     due: dueCount,
     slides: ordered.map((row) =>
-      slideJson(row.slide, { kind: row.asset.kind, uri: row.asset.uri }, row.state ?? undefined),
+      slideJson(
+        row.slide,
+        { kind: row.asset.kind, uri: row.asset.uri, label: row.asset.label },
+        row.state ?? undefined,
+      ),
     ),
   });
 });

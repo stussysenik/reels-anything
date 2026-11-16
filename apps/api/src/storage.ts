@@ -59,6 +59,10 @@ export const storage = {
     return `local:${id}`;
   },
 
+  localPath(uri: string): string {
+    return filePath(idFromUri(uri));
+  },
+
   isLocal(uri: string): boolean {
     return uri.startsWith("local:");
   },

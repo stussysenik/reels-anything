@@ -4,6 +4,7 @@ export type AssetRow = {
   id: string;
   kind: AssetKind;
   uri: string;
+  label?: string | null;
   mime: string | null;
   durationMs: number | null;
 };

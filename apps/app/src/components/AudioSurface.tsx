@@ -6,18 +6,43 @@ type AudioSurfaceProps = {
   startMs: number;
   endMs: number;
   active: boolean;
+  paused?: boolean;
+  muted?: boolean;
+  onProgress?: (fraction: number) => void;
   onEnd?: () => void;
 };
 
-export function AudioSurface({ uri, startMs, endMs, active, onEnd }: AudioSurfaceProps) {
-  const player = useAudioPlayer(uri, { updateInterval: 0.25 });
+export function AudioSurface({
+  uri,
+  startMs,
+  endMs,
+  active,
+  paused = false,
+  muted = true,
+  onProgress,
+  onEnd,
+}: AudioSurfaceProps) {
+  const player = useAudioPlayer(uri, { updateInterval: 0.2 });
   const status = useAudioPlayerStatus(player);
   const ended = useRef(false);
+  const progressRef = useRef(onProgress);
+  const endRef = useRef(onEnd);
+  progressRef.current = onProgress;
+  endRef.current = onEnd;
+
+  useEffect(() => {
+    player.muted = muted;
+  }, [muted, player]);
 
   useEffect(() => {
     ended.current = false;
     if (active) {
-      player.seekTo(startMs / 1000);
+      void player.seekTo(startMs / 1000);
+    }
+  }, [active, player, startMs]);
+
+  useEffect(() => {
+    if (active && !paused && !ended.current) {
       player.play();
     } else {
       player.pause();
@@ -25,16 +50,28 @@ export function AudioSurface({ uri, startMs, endMs, active, onEnd }: AudioSurfac
     return () => {
       player.pause();
     };
-  }, [active, player, startMs]);
+  }, [active, paused, player]);
 
   useEffect(() => {
-    if (!active || ended.current || !status.isLoaded) return;
-    if (status.currentTime * 1000 >= endMs) {
+    if (!active || !status.isLoaded) return;
+    if (status.didJustFinish) {
+      if (!ended.current) {
+        ended.current = true;
+        progressRef.current?.(1);
+        endRef.current?.();
+      }
+      return;
+    }
+    const ms = status.currentTime * 1000;
+    const span = Math.max(1, endMs - startMs);
+    const fraction = Math.min(1, Math.max(0, (ms - startMs) / span));
+    progressRef.current?.(fraction);
+    if (!ended.current && ms >= endMs - 20) {
       ended.current = true;
       player.pause();
-      onEnd?.();
+      endRef.current?.();
     }
-  }, [active, status.currentTime, status.isLoaded, endMs, onEnd, player]);
+  }, [active, status.currentTime, status.didJustFinish, status.isLoaded, endMs, player, startMs]);
 
   return null;
 }

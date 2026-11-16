@@ -169,6 +169,7 @@ feedRoutes.get("/", async (c) => {
       dueCount: due,
       buildStatus: latest?.status ?? null,
       latestBuildId: latest?.id ?? null,
+      readyBuildId: ready?.id ?? null,
     });
   }
 

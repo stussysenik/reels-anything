@@ -12,7 +12,7 @@ import { Sheet } from "@/components/Sheet";
 
 type Action = { feed: FeedListItem; step: "menu" | "rename" | "delete" } | null;
 
-export default function FeedsScreen() {
+export default function ReelsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const feeds = useQuery({
@@ -56,11 +56,30 @@ export default function FeedsScreen() {
     onError: (cause) => setError(cause instanceof ApiError ? cause.code : "internal"),
   });
 
+  const openReel = (feed: FeedListItem) => {
+    if (feed.readyBuildId !== null) {
+      router.push({
+        pathname: "/session/[id]",
+        params: {
+          id: feed.readyBuildId,
+          mode: feed.defaultMode === "extract" ? "skim" : "finish",
+        },
+      });
+      return;
+    }
+    router.push(`/feed/${feed.id}`);
+  };
+
+  const openDetails = (feed: FeedListItem) => {
+    setAction(null);
+    router.push(`/feed/${feed.id}`);
+  };
+
   const rows = feeds.data?.feeds ?? [];
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Feeds</Text>
+        <Text style={styles.title}>Reels</Text>
       </View>
       <FlatList
         data={rows}
@@ -71,11 +90,13 @@ export default function FeedsScreen() {
             value={
               item.buildStatus === "queued" || item.buildStatus === "generating"
                 ? "Generating"
-                : item.buildStatus === "failed"
+                : item.buildStatus === "failed" && item.readyBuildId === null
                   ? "Failed"
-                  : formatDate(item.createdAt)
+                  : item.slideCount > 0
+                    ? `${formatDate(item.createdAt)} · ${item.slideCount}`
+                    : formatDate(item.createdAt)
             }
-            onPress={() => router.push(`/feed/${item.id}`)}
+            onPress={() => openReel(item)}
             onLongPress={() => {
               setError(null);
               setName(item.name);
@@ -84,7 +105,7 @@ export default function FeedsScreen() {
           />
         )}
         ListFooterComponent={
-          <Row label="Add feed" onPress={() => router.push("/add")} last />
+          <Row label="New reel" onPress={() => router.push("/add")} last />
         }
       />
       <Sheet
@@ -96,6 +117,7 @@ export default function FeedsScreen() {
       >
         {action?.step === "menu" ? (
           <View>
+            <Row label="Details" onPress={() => openDetails(action.feed)} />
             <Row
               label="Rename"
               onPress={() => setAction({ feed: action.feed, step: "rename" })}

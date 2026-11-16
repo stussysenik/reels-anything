@@ -38,7 +38,34 @@ function slideText(entries: AnchorBlock[]): string {
   return entries.map((entry) => entry.text).join(" ").replace(/\s+/g, " ").trim();
 }
 
-function fixTail(boundaries: number[]): number[] {
+const nearest = (values: number[], target: number): number | undefined =>
+  [...values].sort((a, b) => Math.abs(a - target) - Math.abs(b - target) || a - b)[0];
+
+/**
+ * Boundaries land on the end of an utterance whenever possible. A cut through
+ * the middle of an utterance would leave an anchor straddling two slides, so a
+ * long utterance gets one long slide rather than a clean-looking wrong one.
+ */
+function snapBoundary(ends: number[], cursor: number, rangeEnd: number, target: number): number {
+  const snap = COVER_TARGET_MS * SNAP_RATIO;
+  const windowed = ends.filter(
+    (end) =>
+      end > cursor + COVER_MIN_MS &&
+      end < rangeEnd &&
+      end <= cursor + COVER_MAX_MS &&
+      end >= target - snap &&
+      end <= target + snap,
+  );
+  const inWindow = nearest(windowed, target);
+  if (inWindow !== undefined) return inWindow;
+
+  const legal = ends.filter(
+    (end) => end > cursor + COVER_MIN_MS && end < rangeEnd,
+  );
+  return nearest(legal, target) ?? target;
+}
+
+function fixTail(boundaries: number[], ends: number[]): number[] {
   if (boundaries.length < 3) return boundaries;
   const last = boundaries.at(-1);
   const previous = boundaries.at(-2);
@@ -49,50 +76,62 @@ function fixTail(boundaries: number[]): number[] {
   const combined = last - before;
   const withoutPrevious = boundaries.slice(0, -2);
   if (combined <= COVER_MAX_MS) return [...withoutPrevious, last];
-  const middle = last - Math.round(combined / 2);
-  return [...withoutPrevious, middle, last];
+  const middle = nearest(
+    ends.filter((end) => end > before && end < last),
+    before + combined / 2,
+  );
+  return middle === undefined ? [...withoutPrevious, last] : [...withoutPrevious, middle, last];
 }
 
 function coverTime(source: SegmentSource, range: Range): Segment[] {
+  // Overlap, not containment: a trimmed range may start or end inside an
+  // utterance, and the per-slide clipping below puts it back in bounds.
   const entries = anchorBlocks(source).filter(
     (entry) =>
       isTimeEntry(entry) &&
-      entry.anchor.t0 >= range.start &&
-      entry.anchor.t1 <= range.end,
+      entry.anchor.t1 > range.start &&
+      entry.anchor.t0 < range.end,
   );
 
-  const ends = entries.filter(isTimeEntry).map((entry) => entry.anchor.t1);
+  const ends = entries
+    .flatMap((entry) => (isTimeEntry(entry) ? [Math.min(entry.anchor.t1, range.end)] : []))
+    .filter((end) => end > range.start);
   const boundaries = [range.start];
   let cursor = range.start;
 
   while (range.end - cursor > COVER_TARGET_MS) {
-    const target = cursor + COVER_TARGET_MS;
-    const snapLow = target - COVER_TARGET_MS * SNAP_RATIO;
-    const snapHigh = target + COVER_TARGET_MS * SNAP_RATIO;
-    const candidates = ends.filter(
-      (end) =>
-        end > cursor + COVER_MIN_MS &&
-        end <= cursor + COVER_MAX_MS &&
-        end >= snapLow &&
-        end <= snapHigh,
-    );
-    const chosen =
-      [...candidates].sort((a, b) => Math.abs(a - target) - Math.abs(b - target) || a - b)[0] ?? target;
+    const chosen = snapBoundary(ends, cursor, range.end, cursor + COVER_TARGET_MS);
     boundaries.push(chosen);
     cursor = chosen;
   }
 
   boundaries.push(range.end);
-  const fixed = fixTail(boundaries);
+  const fixed = fixTail(boundaries, ends);
 
   const segments: Segment[] = [];
   for (let index = 1; index < fixed.length; index += 1) {
     const start = fixed[index - 1];
     const end = fixed[index];
     if (start === undefined || end === undefined || end <= start) continue;
-    const inside = entries.filter(
-      (entry) => isTimeEntry(entry) && entry.anchor.t0 >= start && entry.anchor.t0 < end,
+    const contained = entries.filter(
+      (entry) => isTimeEntry(entry) && entry.anchor.t0 >= start && entry.anchor.t1 <= end,
     );
+    // A range that starts or ends inside an utterance (a trim) has no fully
+    // contained entry; clip the overlapping one to the slide instead.
+    const clipped = entries.flatMap((entry) => {
+      if (!isTimeEntry(entry) || entry.anchor.t1 <= start || entry.anchor.t0 >= end) return [];
+      return [
+        {
+          ...entry,
+          anchor: {
+            ...entry.anchor,
+            t0: Math.max(entry.anchor.t0, start),
+            t1: Math.min(entry.anchor.t1, end),
+          },
+        },
+      ];
+    });
+    const inside = contained.length > 0 ? contained : clipped;
     segments.push({
       assetId: source.assetId,
       start,

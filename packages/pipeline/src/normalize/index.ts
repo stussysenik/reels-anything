@@ -1,9 +1,9 @@
 import { parseSource } from "@reels/core";
 import type { AssetRow, NormalizedAsset, Storage, Transcriber } from "../adapters";
-import { NormalizeError } from "../errors";
-import { createMockTranscriber, normalizeMedia } from "./media";
+import { normalizeImage } from "./image";
+import { normalizeMedia } from "./media";
 import { normalizeNote } from "./note";
-import { normalizePdf } from "./pdf";
+import { normalizePdf, type PdfBytesFetcher } from "./pdf";
 import { normalizeWeb, type HtmlFetcher } from "./web";
 import { normalizeYouTube, type TranscriptFetcher } from "./youtube";
 
@@ -12,6 +12,7 @@ export type NormalizeDeps = {
   transcriber?: Transcriber;
   fetchHtml?: HtmlFetcher;
   fetchTranscript?: TranscriptFetcher;
+  fetchPdf?: PdfBytesFetcher;
 };
 
 export async function normalizeAsset(
@@ -25,17 +26,17 @@ export async function normalizeAsset(
     case "web":
       return normalizeWeb(asset, signal, { fetchHtml: deps.fetchHtml });
     case "document":
-      return normalizePdf(asset, deps.storage);
+      return normalizePdf(asset, deps.storage, { fetchBytes: deps.fetchPdf });
     case "audio":
-      return normalizeMedia(asset, deps.storage, deps.transcriber ?? createMockTranscriber());
+      return normalizeMedia(asset, deps.storage, deps.transcriber);
     case "video": {
       const parsed = parseSource(asset.uri);
       if (parsed.ok && parsed.source.kind === "youtube_video") {
         return normalizeYouTube(asset, { fetchTranscript: deps.fetchTranscript });
       }
-      return normalizeMedia(asset, deps.storage, deps.transcriber ?? createMockTranscriber());
+      return normalizeMedia(asset, deps.storage, deps.transcriber);
     }
     case "image":
-      throw new NormalizeError("no_text", "Image text extraction is deferred");
+      return normalizeImage(asset);
   }
 }

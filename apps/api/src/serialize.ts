@@ -12,6 +12,7 @@ export function assetJson(row: AssetRow, text?: AssetTextRow | null) {
   return {
     id: row.id,
     kind: row.kind,
+    label: row.label,
     uri: row.uri,
     mime: row.mime,
     status: row.status,
@@ -54,6 +55,7 @@ export function feedSourceJson(row: FeedSourceRow, asset?: AssetRow) {
       : {
           asset: {
             kind: asset.kind,
+            label: asset.label,
             uri: asset.uri,
             status: asset.status,
             durationMs: asset.durationMs,
@@ -79,7 +81,11 @@ export function buildJson(row: BuildRow) {
   };
 }
 
-export function slideJson(row: SlideRow, source: { kind: AssetRow["kind"]; uri: string }, state?: ProgressRow["state"]) {
+export function slideJson(
+  row: SlideRow,
+  source: { kind: AssetRow["kind"]; uri: string; label?: string | null },
+  state?: ProgressRow["state"],
+) {
   return {
     id: row.id,
     ordinal: row.ordinal,

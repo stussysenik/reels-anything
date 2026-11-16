@@ -6,7 +6,7 @@ import {
   type Range,
 } from "@reels/core";
 
-export const GENERATOR = "v0";
+export const GENERATOR = "v1";
 
 export type SpecSource = {
   assetId: string;

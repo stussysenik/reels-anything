@@ -3,7 +3,15 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { LECTURE_DURATION_MS, LECTURE_TEXT } from "../fixtures/lecture";
 import { ARTICLE_HTML } from "../fixtures/article";
-import { NormalizeError, normalizeAsset, normalizeYouTube, type AssetRow, type Storage } from "../src";
+import {
+  IMAGE_DURATION_MS,
+  NormalizeError,
+  createMockTranscriber,
+  normalizeAsset,
+  normalizeYouTube,
+  type AssetRow,
+  type Storage,
+} from "../src";
 
 const pdfPath = fileURLToPath(new URL("../fixtures/article.pdf", import.meta.url));
 
@@ -70,16 +78,64 @@ describe("normalizeAsset", () => {
     expect(result.durationMs).toBeNull();
   });
 
-  test("mock media normalizes with segment timestamps", async () => {
+  test("a document URL normalizes through the fetcher", async () => {
+    const bytes = new Uint8Array(await readFile(pdfPath));
+    const result = await normalizeAsset(
+      asset({
+        kind: "document",
+        uri: "https://fixture.example/article.pdf",
+        mime: "application/pdf",
+      }),
+      { storage: emptyStorage, fetchPdf: async () => bytes },
+    );
+
+    expect(result.pageCount).toBe(2);
+    expect(result.anchors).toEqual([{ page: 0 }, { page: 1 }]);
+    expect(result.text).toContain("harbour wall at Saint-Malo");
+  });
+
+  test("an explicit transcriber normalizes with segment timestamps", async () => {
     const result = await normalizeAsset(
       asset({ kind: "audio", uri: "local:lecture", mime: "audio/wav" }),
-      { storage: emptyStorage },
+      { storage: emptyStorage, transcriber: createMockTranscriber() },
     );
 
     expect(result.text).toBe(LECTURE_TEXT);
     expect(result.anchors).toHaveLength(94);
     expect(result.anchors[0]).toEqual({ t0: 0, t1: 30_000 });
     expect(result.durationMs).toBe(LECTURE_DURATION_MS);
+  });
+
+  test("media without a transcript still becomes a timed reel", async () => {
+    const result = await normalizeAsset(
+      asset({
+        kind: "video",
+        uri: "local:clip",
+        label: "Harbour at dusk",
+        mime: "video/mp4",
+        durationMs: 60_000,
+      }),
+      { storage: emptyStorage },
+    );
+
+    expect(result.text).toContain("Harbour at dusk");
+    expect(result.anchors).toEqual([
+      { t0: 0, t1: 30_000 },
+      { t0: 30_000, t1: 60_000 },
+    ]);
+    expect(result.durationMs).toBe(60_000);
+    expect(result.extractor).toBe("timeline");
+  });
+
+  test("media with an unknown duration gets one default reel", async () => {
+    const result = await normalizeAsset(
+      asset({ kind: "audio", uri: "local:clip", label: "Voice memo" }),
+      { storage: emptyStorage },
+    );
+
+    expect(result.anchors).toHaveLength(1);
+    expect(result.anchors[0]).toEqual({ t0: 0, t1: 30_000 });
+    expect(result.durationMs).toBe(30_000);
   });
 
   test("a YouTube video without captions fails with no_transcript", async () => {
@@ -94,15 +150,19 @@ describe("normalizeAsset", () => {
     });
   });
 
-  test("an image fails with a code rather than throwing a raw error", async () => {
-    const failure = normalizeAsset(
-      asset({ kind: "image", uri: "https://fixture.example/photo.jpg" }),
+  test("an image becomes a single visual slide with a finite extent", async () => {
+    const result = await normalizeAsset(
+      asset({
+        kind: "image",
+        uri: "https://fixture.example/photo.jpg",
+        label: "Tide chart",
+      }),
       { storage: emptyStorage },
     );
 
-    await failure.catch((error: NormalizeError) => {
-      expect(error).toBeInstanceOf(NormalizeError);
-      expect(error.code).toBe("no_text");
-    });
+    expect(result.text).toBe("Tide chart");
+    expect(result.anchors).toEqual([{ t0: 0, t1: IMAGE_DURATION_MS }]);
+    expect(result.durationMs).toBe(IMAGE_DURATION_MS);
+    expect(result.extractor).toBe("image");
   });
 });

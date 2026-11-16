@@ -46,6 +46,7 @@ export type BuildStatus = "draft" | "queued" | "generating" | "ready" | "failed"
 export type AssetJson = {
   id: string;
   kind: AssetKind;
+  label: string | null;
   uri: string;
   mime: string | null;
   status: "discovered" | "fetching" | "normalizing" | "ready" | "failed";
@@ -99,7 +100,7 @@ export type FeedSource = {
   assetId: string;
   ordinal: number;
   ranges: Range[];
-  asset: Pick<AssetJson, "kind" | "uri" | "status" | "durationMs" | "pageCount">;
+  asset: Pick<AssetJson, "kind" | "label" | "uri" | "status" | "durationMs" | "pageCount">;
 };
 
 export type FeedListItem = Feed & {
@@ -108,6 +109,7 @@ export type FeedListItem = Feed & {
   dueCount: number;
   buildStatus: BuildStatus | null;
   latestBuildId: string | null;
+  readyBuildId: string | null;
 };
 
 export type FeedDetail = Feed & {
@@ -128,7 +130,7 @@ export type Slide = {
   quote: string | null;
   anchors: ParseAnchor[];
   state: SlideState;
-  source: { kind: AssetKind; uri: string };
+  source: { kind: AssetKind; uri: string; label: string | null };
 };
 
 export type SlidesResponse = {
@@ -151,6 +153,12 @@ export type SessionResponse = {
   slides: Slide[];
 };
 
+export type IngestFeedResponse = {
+  feed: { url: string; title: string | null };
+  assets: AssetJson[];
+  skipped: number;
+};
+
 export type FeedSourceInput = { assetId: string; ranges: Range[] };
 
 export type CreateFeedInput = {
@@ -164,9 +172,24 @@ export const api = {
   getAsset: (id: string) => request<AssetDetail>(`/assets/${id}`),
   createAsset: (input: { kind?: AssetKind; uri: string }) =>
     request<AssetJson>("/assets", { method: "POST", body: JSON.stringify(input) }),
-  uploadAsset: (file: { uri: string; name: string; type: string }) => {
+  ingestFeed: (url: string, limit?: number) =>
+    request<IngestFeedResponse>("/assets/feed", {
+      method: "POST",
+      body: JSON.stringify({ url, limit }),
+    }),
+  uploadAsset: (
+    file: { uri: string; name: string; type: string; file?: Blob },
+    durationMs?: number,
+  ) => {
     const form = new FormData();
-    form.append("file", file as unknown as Blob);
+    if (file.file !== undefined) {
+      form.append("file", file.file, file.name);
+    } else {
+      form.append("file", file as unknown as Blob);
+    }
+    if (durationMs !== undefined && durationMs > 0) {
+      form.append("durationMs", String(Math.round(durationMs)));
+    }
     return request<AssetJson>("/assets/upload", { method: "POST", body: form });
   },
   listFeeds: () => request<{ feeds: FeedListItem[] }>("/feeds"),

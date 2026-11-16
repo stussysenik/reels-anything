@@ -11,10 +11,13 @@
     "check": "bun run typecheck && bun test",
     "db:generate": "bun run --cwd packages/db db:generate",
     "db:migrate": "bun run --cwd packages/db db:migrate",
+    "seed": "bun scripts/seed.ts",
+    "demo": "bun run db:migrate && bun run seed",
     "dev:api": "bun run --cwd apps/api dev",
     "dev:app": "bun run --cwd apps/app start"
   },
   "devDependencies": {
+    "@reels/db": "workspace:*",
     "@types/bun": "^1.3.0",
     "typescript": "^5.7.0"
   }

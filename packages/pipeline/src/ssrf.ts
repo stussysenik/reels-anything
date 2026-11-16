@@ -14,7 +14,9 @@ function isBlockedV4(address: string): boolean {
   if (p0 === 169 && p1 === 254) return true;
   if (p0 === 172 && p1 >= 16 && p1 <= 31) return true;
   if (p0 === 192 && p1 === 168) return true;
-  if (p0 === 192 && p1 === 0) return true;
+  // Only the IETF block and TEST-NET-1 are special here: 192.0.66.0/24 is
+  // ordinary public space (NASA among others) and must stay reachable.
+  if (p0 === 192 && p1 === 0 && (p2 === 0 || p2 === 2)) return true;
   if (p0 === 198 && (p1 === 18 || p1 === 19)) return true;
   if (p0 === 198 && p1 === 51 && p2 === 100) return true;
   if (p0 === 203 && p1 === 0 && p2 === 113) return true;
@@ -37,7 +39,7 @@ function isBlockedV6(address: string): boolean {
   return false;
 }
 
-function isBlockedAddress(address: string): boolean {
+export function isBlockedAddress(address: string): boolean {
   const family = isIP(address);
   if (family === 4) return isBlockedV4(address);
   if (family === 6) return isBlockedV6(address);

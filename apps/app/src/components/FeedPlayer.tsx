@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from "react";
 import { FlatList, StyleSheet, useWindowDimensions } from "react-native";
-import { color } from "@reels/ui";
+import { reel } from "@reels/ui";
 import type { Slide } from "@/api";
 import { SlideView } from "@/components/SlideView";
 
@@ -14,12 +14,24 @@ type FeedPlayerProps = {
   slides: Slide[];
   height: number;
   initialIndex?: number;
+  paused: boolean;
+  muted: boolean;
   onActiveChange: (index: number) => void;
   onCovered: (slide: Slide) => void;
+  onProgress: (fraction: number) => void;
 };
 
 export const FeedPlayer = forwardRef<FeedPlayerHandle, FeedPlayerProps>(function FeedPlayer(
-  { slides, height, initialIndex = 0, onActiveChange, onCovered }: FeedPlayerProps,
+  {
+    slides,
+    height,
+    initialIndex = 0,
+    paused,
+    muted,
+    onActiveChange,
+    onCovered,
+    onProgress,
+  }: FeedPlayerProps,
   ref,
 ) {
   const { width } = useWindowDimensions();
@@ -63,12 +75,15 @@ export const FeedPlayer = forwardRef<FeedPlayerHandle, FeedPlayerProps>(function
       snapToInterval={height}
       snapToAlignment="start"
       disableIntervalMomentum
+      bounces={false}
+      overScrollMode="never"
       getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
       onViewableItemsChanged={onViewable}
       viewabilityConfig={viewabilityConfig}
       windowSize={3}
       initialNumToRender={2}
       maxToRenderPerBatch={2}
+      extraData={`${active}|${paused}|${muted}`}
       renderItem={({ item, index }) => (
         <SlideView
           slide={item}
@@ -76,7 +91,12 @@ export const FeedPlayer = forwardRef<FeedPlayerHandle, FeedPlayerProps>(function
           preload={index === active + 1}
           width={width}
           height={height}
+          paused={paused}
+          muted={muted}
           onCovered={() => covered(item)}
+          onProgress={(fraction) => {
+            if (index === active) onProgress(fraction);
+          }}
         />
       )}
       style={styles.list}
@@ -87,6 +107,6 @@ export const FeedPlayer = forwardRef<FeedPlayerHandle, FeedPlayerProps>(function
 const styles = StyleSheet.create({
   list: {
     flex: 1,
-    backgroundColor: color.paper,
+    backgroundColor: reel.background,
   },
 });
